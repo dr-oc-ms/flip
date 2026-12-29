@@ -332,6 +332,15 @@
   }
   .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--text-secondary); opacity: 0.4; margin: 0 auto 16px; }
 
+  /* Tastatur-Hinweis nur auf Geraeten mit Maus/Trackpad, nicht am iPhone */
+  .key-hint { display: none; }
+  @media (min-width: 700px) and (hover: hover) and (pointer: fine) {
+    .key-hint {
+      display: block; margin: 0; padding: 12px 20px 0;
+      text-align: center; font-size: 12px; color: var(--text-secondary);
+    }
+  }
+
   @media (min-width: 700px) {
     #app { max-width: 860px; margin: 0 auto; }
     .stack-inner { max-width: 425px; height: min(62vh, 480px); }
@@ -406,6 +415,7 @@
         <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
       </button>
     </div>
+    <p class="key-hint">Leertaste: umdrehen &nbsp;·&nbsp; ←: nochmal &nbsp;·&nbsp; →: gelernt &nbsp;·&nbsp; A: anhören</p>
   </div>
 
 </div>
@@ -437,7 +447,7 @@
    Solange CSV_URL leer ist, nutzt die App die eingebauten
    Beispielwörter unten (SAMPLE_CSV) zum Testen.
    ========================================================= */
-const APP_VERSION = "v8-fastmode-off";
+const APP_VERSION = "v9-tastatur";
 const CSV_URL = "https://raw.githubusercontent.com/dr-oc-ms/flip/main/data.csv";
 const AUDIO_BASE_URL = "https://raw.githubusercontent.com/dr-oc-ms/flip/main/audio/";
 const CARD_AUDIO_ICON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>`;
@@ -844,7 +854,10 @@ function openPreviewOverlay(name) {
   document.getElementById("overlay").classList.add("open");
 }
 function closeOverlay() { document.getElementById("overlay").classList.remove("open"); }
-document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeOverlay(); });
+document.getElementById("overlay").addEventListener("click", e => { if (e.target.id === "overlay") dismissOverlay(); });
+/* Schliessen ohne Set-Wechsel: openPreviewOverlay() leert den Kartenstapel,
+   deshalb die aktuelle Karte wieder anzeigen */
+function dismissOverlay() { closeOverlay(); renderCard(); }
 
 /* =========================================================
    LERN-SESSION / AUSSCHEIDUNGSPRINZIP
@@ -991,6 +1004,9 @@ function flipCurrentCard() {
 function resolveCurrentCard(outcome) {
   const card = document.getElementById("current-card");
   if (!card || !pool.length) return;
+  // Schnelles Doppeltippen: waehrend die Karte wegfliegt nicht noch eine Vokabel ueberspringen
+  if (card.dataset.resolved) return;
+  card.dataset.resolved = "1";
   stopCardAudio();
   card.style.transition = "transform 0.25s ease, opacity 0.25s ease";
   if (outcome === "learned") {
@@ -1007,6 +1023,51 @@ function resolveCurrentCard(outcome) {
 
 document.getElementById("btn-repeat").addEventListener("click", () => resolveCurrentCard("repeat"));
 document.getElementById("btn-learned").addEventListener("click", () => resolveCurrentCard("learned"));
+
+/* =========================================================
+   TASTATURSTEUERUNG (Desktop)
+   Startbildschirm: Pfeile links/rechts = Set waehlen, Enter = Set lernen
+   Lernbildschirm:  Leertaste = umdrehen, links = nochmal, rechts = gelernt,
+                    A = anhoeren, Esc = Set-Vorschau schliessen
+   ========================================================= */
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  // Enter auf einem fokussierten Button soll weiterhin diesen Button ausloesen
+  if (e.key === "Enter" && document.activeElement && document.activeElement.tagName === "BUTTON") return;
+
+  if (document.getElementById("overlay").classList.contains("open")) {
+    if (e.key === "Escape") { e.preventDefault(); dismissOverlay(); }
+    return;
+  }
+
+  let action = null;
+  if (document.getElementById("home-screen").classList.contains("active")) {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (step) {
+      action = () => {
+        const next = document.getElementById("home-set-row").children[SET_NAMES.indexOf(previewSet) + step];
+        if (next) next.click();
+      };
+    } else if (e.key === "Enter" && previewSet) {
+      action = () => document.getElementById("learn-btn").click();
+    }
+  } else if (sessionFinished) {
+    if (e.key === "Enter") action = goToHomeScreen;
+  } else if (e.key === " ") {
+    action = flipCurrentCard;
+  } else if (e.key === "ArrowLeft") {
+    action = () => resolveCurrentCard("repeat");
+  } else if (e.key === "ArrowRight") {
+    action = () => resolveCurrentCard("learned");
+  } else if (e.key.toLowerCase() === "a" && pool.length) {
+    action = () => playWordAudio(pool[0]);
+  }
+  if (!action) return;
+  e.preventDefault();
+  // Fokus vom zuletzt geklickten Button nehmen, sonst loest die Leertaste ihn zusaetzlich aus
+  if (document.activeElement) document.activeElement.blur();
+  action();
+});
 
 /* =========================================================
    TOGGLES
