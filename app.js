@@ -9,6 +9,7 @@ const CSV_URL = "https://raw.githubusercontent.com/dr-oc-ms/flip/main/data.csv";
 const FB = "https://www.gstatic.com/firebasejs/11.0.2/";
 const DEMO = new URLSearchParams(location.search).has("demo");
 const SAFE_SAMPLE_SIZE = 15;
+const LEVELS = 5;         // Orangestufen der Kacheln: eine je geschaffter Runde, ab der fünften volles Orange
 
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
@@ -184,8 +185,9 @@ function renderHome() {
     const r = round(name), e = entry(name), num = name.match(/\d+/);
     const label = isSafe(name) ? DIAMOND : num ? Number(num[0]) : esc(name);
     const total = r ? r.pool.length + r.done.length : 0;
-    const cls = "tile" + (e.finished && !r ? " is-done" : "") + (isSafe(name) || num ? "" : " is-text");
-    const status = r ? `, ${r.done.length} von ${total} gelernt` : e.finished ? ", geschafft" : "";
+    const level = Math.min(LEVELS, e.finished);
+    const cls = "tile" + (level ? " lv lv" + level : "") + (isSafe(name) || num ? "" : " is-text");
+    const status = (e.finished ? `, ${e.finished}-mal geschafft` : "") + (r ? `, ${r.done.length} von ${total} gelernt` : "");
     return `<button type="button" class="${cls}" data-set="${esc(name)}" aria-pressed="${name === selected}" aria-label="${esc(name)}, ${words(SETS[name].length)}${status}">${label}${r ? `<span class="part"><i style="width:${(100 * r.done.length) / total}%"></i></span>` : ""}</button>`;
   }).join("");
 
@@ -196,7 +198,7 @@ function renderHome() {
   $("#cur-name").textContent = selected;
   let info = words(n);
   if (r) info = `${r.done.length} von ${r.pool.length + r.done.length} gelernt`;
-  else if (e.finished) info += ", geschafft am " + new Date(e.last).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
+  else if (e.finished) info += `, ${e.finished}-mal geschafft, zuletzt am ` + new Date(e.last).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
   else if (isSafe(selected) && n > SAFE_SAMPLE_SIZE) info += `, ${SAFE_SAMPLE_SIZE} zufällige pro Runde`;
   $("#cur-info").textContent = info;
   $("#cur-bar").hidden = !r;

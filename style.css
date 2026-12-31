@@ -6,6 +6,9 @@
 
 /* Formensprache der 100-Tage-Challenge, Grundton heller */
 :root{--accent:#FF5A1F}
+/* Orangestufen der Stapel: je öfter geschafft, desto kräftiger. Stufe 5 ist das volle Orange. */
+.t-light{--lv1:#ffdccb;--lv2:#ffbd9f;--lv3:#ff9c73;--lv4:#ff7b48;--lv-text:#1a0d08}
+.t-dark{--lv1:#4a2a22;--lv2:#713321;--lv3:#9a3d20;--lv4:#c5491d;--lv-text:#ffffff}
 .t-light{--bg:#efeeec;--sh-d:#cbcac8;--sh-l:#ffffff;--fg:#1c1b1f;--fg2:#4f4f56;--fg3:#66666d;--silver1:#ffffff;--silver2:#e3e2e0;--knob-text:#1c1b1f;--paper:#ffffff;--paper2:#f8f7f6;--paper3:#f3f2f0;--edge:#dddcd9;--line:#dcdbd8;--accent-text:#A83405;color-scheme:light}
 .t-dark{--bg:#1a181e;--sh-d:#0d0c10;--sh-l:#27242d;--fg:#f1f2f5;--fg2:#b9bdc6;--fg3:#8e919b;--silver1:#d3d6dc;--silver2:#9fa3ad;--knob-text:#17141a;--paper:#2b2832;--paper2:#25222b;--paper3:#201e25;--edge:#3a3742;--line:#312e38;--accent-text:#FF7A48;color-scheme:dark}
 
@@ -59,11 +62,18 @@ button:focus-visible,a:focus-visible,.flash:focus-visible{outline:2px solid var(
 .notice{padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.5;color:var(--accent-text);box-shadow:inset 3px 3px 7px var(--sh-d),inset -3px -3px 7px var(--sh-l)}
 .grid{margin-top:14px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .tile{position:relative;aspect-ratio:1;padding:0;border:0;border-radius:14px;font:600 15px Inter,sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;background:var(--bg);box-shadow:3px 3px 8px var(--sh-d),-3px -3px 8px var(--sh-l)}
-.tile.is-done{color:#1a0d08;background:var(--accent)}
+.tile.lv{color:var(--lv-text)}
+.tile.lv1{background:var(--lv1)}
+.tile.lv2{background:var(--lv2)}
+.tile.lv3{background:var(--lv3)}
+.tile.lv4{background:var(--lv4)}
+.tile.lv5{color:#1a0d08;background:var(--accent)}
 .tile[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
-.tile.is-done[aria-pressed=true]{outline-color:var(--fg)}
+.tile.lv[aria-pressed=true]{outline-color:var(--fg)}
 .tile .part{position:absolute;left:22%;right:22%;bottom:7px;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
 .tile .part i{display:block;height:100%;background:var(--accent)}
+.tile.lv .part{background:rgba(0,0,0,.2)}
+.tile.lv .part i{background:currentColor}
 .tile.is-text{font-size:12px}
 
 .card{border-radius:24px;box-shadow:6px 6px 14px var(--sh-d),-6px -6px 14px var(--sh-l)}
