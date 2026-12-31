@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -67,6 +67,8 @@
   <section aria-labelledby="sets-title">
     <h2 id="sets-title" class="eyebrow">STAPEL</h2>
     <div class="grid" id="grid"></div>
+    <p class="legend-title" id="legend-title">So oft geschafft</p>
+    <ol class="legend" aria-labelledby="legend-title"><li><i class="k0"></i>nie</li><li><i class="k1"></i>1×</li><li><i class="k2"></i>2×</li><li><i class="k3"></i>3×</li><li><i class="k4"></i>4×</li><li><i class="k5"></i>ab 5×</li></ol>
   </section>
 
   <section class="card current" id="current" aria-live="polite">
@@ -88,6 +90,7 @@
     <span id="sync" class="sync" role="status"></span>
     <span id="who" class="sync"></span>
     <button id="logout" class="link" type="button">Abmelden</button>
+    <button id="reset-open" class="link" type="button">Alles zurücksetzen</button>
   </div>
 </main>
 
@@ -108,7 +111,30 @@
   <p class="keys">Leertaste: umdrehen · ←: nochmal · →: gelernt · Esc: Übersicht</p>
 </main>
 
+<!-- Alles zurücksetzen, wie in der 100-Tage-Challenge -->
+<div id="reset" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div id="reset-step1" class="step">
+      <h2 id="reset-title">Alles zurücksetzen?</h2>
+      <p>Der Lernstand aller Stapel wird gelöscht, auch in der Cloud und auf allen Geräten. Alle Stapel sind dann wieder grau. Deine Vokabeln bleiben erhalten. Das kann nicht rückgängig gemacht werden.</p>
+      <div class="btns">
+        <button id="reset-cancel1" class="btn-soft" type="button">Abbrechen</button>
+        <button id="reset-next" class="go" type="button">Weiter</button>
+      </div>
+    </div>
+    <div id="reset-step2" class="step" hidden>
+      <h2>Wirklich löschen?</h2>
+      <p>Zur Sicherheit: Tippe das Wort <strong>LÖSCHEN</strong> ein, dann wird der Button aktiv.</p>
+      <div class="field"><input id="reset-word" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Zur Bestätigung LÖSCHEN eintippen"></div>
+      <div class="btns">
+        <button id="reset-cancel2" class="btn-soft" type="button">Abbrechen</button>
+        <button id="reset-go" class="go" type="button" disabled>Löschen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

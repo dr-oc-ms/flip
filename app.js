@@ -9,6 +9,7 @@ const CSV_URL = "https://raw.githubusercontent.com/dr-oc-ms/flip/main/data.csv";
 const FB = "https://www.gstatic.com/firebasejs/11.0.2/";
 const DEMO = new URLSearchParams(location.search).has("demo");
 const SAFE_SAMPLE_SIZE = 15;
+const LEVELS = 5;         // Orangestufen der Kacheln: eine je geschaffter Runde, ab der fünften volles Orange
 
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
@@ -184,8 +185,9 @@ function renderHome() {
     const r = round(name), e = entry(name), num = name.match(/\d+/);
     const label = isSafe(name) ? DIAMOND : num ? Number(num[0]) : esc(name);
     const total = r ? r.pool.length + r.done.length : 0;
-    const cls = "tile" + (e.finished && !r ? " is-done" : "") + (isSafe(name) || num ? "" : " is-text");
-    const status = r ? `, ${r.done.length} von ${total} gelernt` : e.finished ? ", geschafft" : "";
+    const level = Math.min(LEVELS, e.finished);
+    const cls = "tile" + (level ? " lv lv" + level : "") + (isSafe(name) || num ? "" : " is-text");
+    const status = (e.finished ? `, ${e.finished}-mal geschafft` : "") + (r ? `, ${r.done.length} von ${total} gelernt` : "");
     return `<button type="button" class="${cls}" data-set="${esc(name)}" aria-pressed="${name === selected}" aria-label="${esc(name)}, ${words(SETS[name].length)}${status}">${label}${r ? `<span class="part"><i style="width:${(100 * r.done.length) / total}%"></i></span>` : ""}</button>`;
   }).join("");
 
@@ -196,7 +198,7 @@ function renderHome() {
   $("#cur-name").textContent = selected;
   let info = words(n);
   if (r) info = `${r.done.length} von ${r.pool.length + r.done.length} gelernt`;
-  else if (e.finished) info += ", geschafft am " + new Date(e.last).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
+  else if (e.finished) info += `, ${e.finished}-mal geschafft, zuletzt am ` + new Date(e.last).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
   else if (isSafe(selected) && n > SAFE_SAMPLE_SIZE) info += `, ${SAFE_SAMPLE_SIZE} zufällige pro Runde`;
   $("#cur-info").textContent = info;
   $("#cur-bar").hidden = !r;
@@ -270,6 +272,25 @@ function goHome() {
   if (dirty.size) sync();
 }
 
+/* ---------- Zurücksetzen ---------- */
+function openReset() {
+  $("#reset-step1").hidden = false;
+  $("#reset-step2").hidden = true;
+  $("#reset-word").value = "";
+  $("#reset-go").disabled = true;
+  $("#reset").hidden = false;
+  $("#reset-next").focus();
+}
+function closeReset() { $("#reset").hidden = true; }
+const resetWordOk = () => /^l(ö|oe)schen$/i.test($("#reset-word").value.normalize("NFC").trim());
+function doReset() {
+  if (!resetWordOk()) return;
+  // Jeden Stapel als neuer Nullstand sichern, sonst holt der Abgleich alte Stände anderer Geräte zurück
+  for (const name of new Set([...NAMES, ...Object.keys(state)])) put(name, { pool: [], done: [], finished: 0, last: 0 });
+  closeReset();
+  renderHome();
+}
+
 /* ---------- Richtung und Theme ---------- */
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function renderDir() {
@@ -307,6 +328,14 @@ function bind() {
   $("#known-btn").addEventListener("click", () => answer(true));
   $("#stack").addEventListener("click", (e) => { if (e.target.closest("#finish-btn")) goHome(); else if (e.target.closest("#flash")) flip(); });
   $("#logout").addEventListener("click", logout);
+  $("#reset-open").addEventListener("click", openReset);
+  $("#reset-cancel1").addEventListener("click", closeReset);
+  $("#reset-cancel2").addEventListener("click", closeReset);
+  $("#reset-next").addEventListener("click", () => { $("#reset-step1").hidden = true; $("#reset-step2").hidden = false; $("#reset-word").focus(); });
+  $("#reset-word").addEventListener("input", () => { $("#reset-go").disabled = !resetWordOk(); });
+  $("#reset-word").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doReset(); } });
+  $("#reset-go").addEventListener("click", doReset);
+  $("#reset").addEventListener("click", (e) => { if (e.target.id === "reset") closeReset(); });
   window.addEventListener("online", sync);
   document.addEventListener("visibilitychange", () => {
     // Beim Verlassen sofort sichern, beim Zurückkommen den Stand anderer Geräte holen
@@ -314,6 +343,7 @@ function bind() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (!$("#reset").hidden) { if (e.key === "Escape") closeReset(); return; }  // Kürzel ruhen, solange der Dialog offen ist
     const onButton = document.activeElement && document.activeElement.tagName === "BUTTON";
     let act = null;
     if (!$("#home").hidden) {
