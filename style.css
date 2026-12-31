@@ -79,9 +79,8 @@ button:focus-visible,a:focus-visible,.flash:focus-visible{outline:2px solid var(
 .cta{height:54px;padding:0 28px;border:0;border-radius:27px;background:var(--accent);color:#17141a;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:17px;box-shadow:5px 5px 12px var(--sh-d),-4px -4px 10px var(--sh-l)}
 .cta:active{transform:scale(.98)}
 
-.list{margin-top:4px}
-.row{padding:14px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
+.list{margin-top:14px;display:flex;flex-direction:column;gap:16px}
+.row{padding:16px 20px;border-radius:20px;overflow-wrap:break-word;box-shadow:4px 4px 10px var(--sh-d),-4px -4px 10px var(--sh-l)}
 .row .en{font-size:16px;font-weight:600;line-height:1.35}
 .row .de{margin-top:3px;font-size:14px;line-height:1.45;color:var(--fg2)}
 .row .ex{margin-top:6px;font-size:13px;line-height:1.5;color:var(--fg3)}
