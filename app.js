@@ -272,6 +272,25 @@ function goHome() {
   if (dirty.size) sync();
 }
 
+/* ---------- Zurücksetzen ---------- */
+function openReset() {
+  $("#reset-step1").hidden = false;
+  $("#reset-step2").hidden = true;
+  $("#reset-word").value = "";
+  $("#reset-go").disabled = true;
+  $("#reset").hidden = false;
+  $("#reset-next").focus();
+}
+function closeReset() { $("#reset").hidden = true; }
+const resetWordOk = () => /^l(ö|oe)schen$/i.test($("#reset-word").value.normalize("NFC").trim());
+function doReset() {
+  if (!resetWordOk()) return;
+  // Jeden Stapel als neuer Nullstand sichern, sonst holt der Abgleich alte Stände anderer Geräte zurück
+  for (const name of new Set([...NAMES, ...Object.keys(state)])) put(name, { pool: [], done: [], finished: 0, last: 0 });
+  closeReset();
+  renderHome();
+}
+
 /* ---------- Richtung und Theme ---------- */
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function renderDir() {
@@ -309,6 +328,14 @@ function bind() {
   $("#known-btn").addEventListener("click", () => answer(true));
   $("#stack").addEventListener("click", (e) => { if (e.target.closest("#finish-btn")) goHome(); else if (e.target.closest("#flash")) flip(); });
   $("#logout").addEventListener("click", logout);
+  $("#reset-open").addEventListener("click", openReset);
+  $("#reset-cancel1").addEventListener("click", closeReset);
+  $("#reset-cancel2").addEventListener("click", closeReset);
+  $("#reset-next").addEventListener("click", () => { $("#reset-step1").hidden = true; $("#reset-step2").hidden = false; $("#reset-word").focus(); });
+  $("#reset-word").addEventListener("input", () => { $("#reset-go").disabled = !resetWordOk(); });
+  $("#reset-word").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doReset(); } });
+  $("#reset-go").addEventListener("click", doReset);
+  $("#reset").addEventListener("click", (e) => { if (e.target.id === "reset") closeReset(); });
   window.addEventListener("online", sync);
   document.addEventListener("visibilitychange", () => {
     // Beim Verlassen sofort sichern, beim Zurückkommen den Stand anderer Geräte holen
@@ -316,6 +343,7 @@ function bind() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (!$("#reset").hidden) { if (e.key === "Escape") closeReset(); return; }  // Kürzel ruhen, solange der Dialog offen ist
     const onButton = document.activeElement && document.activeElement.tagName === "BUTTON";
     let act = null;
     if (!$("#home").hidden) {
